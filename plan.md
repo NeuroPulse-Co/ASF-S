@@ -12,6 +12,9 @@ The NeuroPulse-Co org (FYP: structure-function-aware pruning for continual learn
 
 **Precondition (from you):** before anything is published, every repo needs **one unified way to write logs and results**. The site only renders what that standard produces, so anyone (or any new repo) starting mid-project only has to follow the standard.
 
+## Status (2026-12-01)
+- S1, R0 and S2 closed on 2026-12-01: S1 negative, R0 NO-GO, S2 NO-GO (see Research plan → Results). The AFC framing is waiting on the user's choice.
+
 ## Status (2026-11-25)
 - ✅ P1 built locally: `.github` + `research-template` (awaiting push by user).
 - ✅ P2 done locally: ASF-S restructured on branch `restructure` (4 studies, records, showcase); AFC-Prune split out with history (S0 closed, S1 running; gradient tiers interrupted by server outage). Standard change: `split: none` allowed for non-data numbers.
@@ -139,6 +142,47 @@ tools/
 - **Make "structure-function aware" testable.** Use the existing fidelity module in `afcprune` to measure how well each selector preserves the functional-connectivity matrix. If PGI does not preserve it better than L1 or Taylor, that claim is dropped.
 - **Finish S1 and run S2** ("does AFC add information beyond logit matching?"). Freeze afcprune after S2. Stages S3–S5 amount to a separate pruning paper and are out of scope.
 - **Go/no-go criterion, written down before running:** on single-task pruning, either corrected PGI comes within the 95% CI of the best simple selector at matched kept-parameters, or it preserves functional connectivity measurably better. If neither holds, PGI becomes one scorer among several, and the contribution shifts to C2 and C3 below.
+
+### If R0 is NO-GO: can AFC stay the main direction? (discussed 2026-11-29)
+Yes, if AFC changes role: from **ranking weights** (PGI) to **describing what must be kept**. R0 judges PGI, the bridge from AFC to filter scores (Eq. 12). The audit already showed that bridge is broken, and the corrected version loses to simple scores. AFC itself reproduced (cifar10 step 3, PG1, PCA 92.7%). The "structure-function aware" claim has never been tested; `afcprune/fidelity.py` exists but has not been run on pruned networks.
+
+AFC-centred directions that do not depend on PGI:
+1. **AFC preservation as the W4 consolidation objective.** Penalise drift of old tasks' AFC while learning new ones. Baselines: logit matching (LwF), CKA distillation, EWC. Open problem: replay-free AFC needs old-head responses on new-task inputs.
+2. **AFC drift as a forgetting measure.** Does it predict accuracy loss better or earlier than CKA or logit KL? It is cheap: `fidelity.compare`, `logit_kl` and `linear_cka` already exist.
+3. **AFC for capacity and sharing (C2).** The contrast's explained variance sets τ per task, and AFC similarity between tasks decides which frozen units a new task may reuse.
+
+**Two gates.**
+- R0 decides PGI's role.
+- **S2** ("does AFC carry information beyond logit matching?") decides AFC's role, and is the real direction decision. Pre-register S2 now. It runs on the existing checkpoints in days, in parallel with the gradient run.
+- If S2 is negative too, AFC becomes an analysis lens. The method then rests on C2 plus pluggable scores, and C3 becomes a thesis chapter.
+
+**Decision (user, 2026-11-29): choose the AFC framing after S2's results.**
+
+### Results (2026-12-01): both gates NO-GO
+- **S1 closed negative** (post hoc). At 75.8% removed, with the final layer refitted, PGI scores −10.65 and ranks 8th of 12, against Taylor −8.35 and random −11.39. With the whole network fine-tuned (T4), every method lands between −3.5 and −5.4: L1 −3.54 (close to the paper's −3.78), PGI −4.37, random −4.26. Retraining hides the choice of filters.
+- **R0 NO-GO** (pre-registered). On accuracy, T1fc fails (mean d −1.97, worst −3.20 against batch-norm scale) and T4 passes (mean d −0.83 against L1); both tiers had to pass. On structure, PGI's contrast similarity is lower than Taylor's on all three networks (mean d −0.084; a pass needed +0.05), and no higher than random filters'.
+- **S2 NO-GO** (pre-registered). Adding AFC contrast similarity to budget, logit KL and CKA raises held-out R² from 0.858 to 0.860 (+0.002; a pass needed +0.05). The coefficient sign is stable. Logit KL alone correlates with post-fine-tuning accuracy at r = −0.94.
+- **Consequence agreed in advance.** PGI becomes one pluggable score (C1 dropped). AFC becomes an analysis lens, the method rests on C2 (adaptive per-task capacity) plus pluggable scores, and C3 becomes a thesis chapter.
+- **Pending (user):** choose the AFC framing for W3 and W4: analysis lens only, a preservation objective, or drift as a forgetting measure. S2 weakens the preservation-objective option, because logit matching carries the same information. Then update homepage chapter 3 and write the supervisor memo.
+
+### Next steps (2026-11-29)
+1. **Approve the R0 criterion.** The user approves or edits the success criterion in `AFC-Prune/studies/r0-go-no-go/study.yaml` (status planned, pre-registered). No one has read the gradient results; the backup `studies/s1-baselines/results/server-backup-20261129/` is unread.
+2. **Resume the S1 gradient tiers on the server, about 22 h.** In tmux `afcp_s1`:
+   - AFC-Prune is already cloned at `~/NeuroPulseCo/AFC-Prune`; tests pass (75).
+   - Set `PY` and `AFCP_DATA` to `~/NeuroPulseCo/ASF-S/cifar10/{.venv,data}`.
+   - Command: `python3 tools/record.py run s1-baselines --tag gradient-resume --outputs-dir ~/afcp_outputs/s1 -- experiments/run_s1.sh gradient`.
+   - Leave the ASF-S checkout on the server as it is until the run ends.
+3. **Pre-register S2 as a new AFC-Prune study before running it.** Claude drafts it; the user approves. Candidate designs, both using the existing clean checkpoints and S1's pruned networks:
+   - (a) **Recovery objective.** At a matched budget, fine-tune with an AFC-preservation loss and, separately, with logit distillation. Which recovers more validation accuracy? Use paired per-network differences with a fixed margin, as in R0.
+   - (b) **Predictive value.** Across S1's pruned networks, does output-layer AFC similarity (`fidelity.compare`) predict accuracy after fine-tuning beyond what logit KL (`fidelity.logit_kl`) and CKA already predict?
+
+   S2 is light on the GPU, so it can share the server with step 2.
+4. **When the gradient run ends:**
+   - `record.py harvest`
+   - an S1 LOG entry
+   - gradient-tier evidence charts
+   - score R0 against its criterion; its structure route needs the fidelity numbers from S2's runs.
+5. **When S2 ends:** choose the AFC framing (preservation objective, forgetting measure, or capacity and sharing), then update this plan's research section and the homepage chapter 3.
 
 ### Reframed contributions (each one survives whichever way R0 goes)
 - **C1. Function-aware selection for parameter isolation.** Kept only if R0 passes.

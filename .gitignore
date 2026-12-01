@@ -53,3 +53,4 @@ studies/bert-pg-transfer/agnews/
 # (the paper is published; cite it rather than redistributing this text)
 ASF-S.md
 main.tex
+!showcase/data/
