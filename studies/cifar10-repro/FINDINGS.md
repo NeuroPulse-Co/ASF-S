@@ -8,6 +8,18 @@ The paper reports that after removing 75.8% of the parameters and retraining onl
 
 The hypothesis did not hold. When we fine-tune the whole network instead of only the FC layer, we come much closer to the paper (−5.00 against −3.78). So we think the paper's Table 5 number was most likely produced with full fine-tuning.
 
+## Update, 2026-12-26
+
+*Added after the study closed, by Ravindu Wanigasooriya. The verdict above and the text below are unchanged. Details are in the [log entry of the same date](LOG.md).*
+
+The authors' repository still holds their CIFAR-10 checkpoints and raw pruning results in its git history (commit `6b81a13`, folder `CNN/`). Checking them changes how three statements on this page should be read:
+
+1. **Table 5 is a full fine-tuning result, as this page suspected.** The authors' results file was written by the script that fine-tunes the whole network. Next to the Table 5 point it shows −3.33 points (25 and 16 filters kept) and −4.41 points (21 and 16 kept). The fair comparison for Table 5 is therefore our full fine-tuning result (−5.00), which is about one point away. The step 8 gate compared an FC-only result with Table 5, which was the wrong target. For FC-only fine-tuning, the paper's numbers are Table 1 (−7.74, against our −8.66 at 72.1% of parameters removed) and Fig. 6.
+2. **"Corrected PGI beats L1 by about 1.5 points" may not carry over to other dense models.** In a quick check on the authors' own checkpoint (72.68% test accuracy), L1 was slightly ahead of corrected PGI in all three filter configurations we tried, by 0.2 to 0.5 points. That check used one seed and a shortened fine-tuning schedule.
+3. **The corrected PGI has a flaw.** It includes the factor γ/σ from batch normalisation. Rescaling a filter's weights changes σ but not what the network computes, so the score depends on something that has no effect. The numbers on this page use that formula. The fix, using γ alone for the layer being scored, is in the ASF-S_Hard_Freezing repository; we have not rerun this study with it.
+
+The finding that the authors' literal formula behaves like random selection held up. Their complete original procedure, run on their own checkpoint, also matched random selection.
+
 ## Evidence
 
 We built the method in nine steps (0 to 8) and checked each one against the paper before starting the next. The table below lists what each gate checked and how our implementation compared. All numbers come from the `gate.json` files of the canonical run (`outputs/run01/conv2net_paper/`).

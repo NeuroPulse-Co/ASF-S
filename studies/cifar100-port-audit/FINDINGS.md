@@ -10,8 +10,20 @@ We asked whether Artificial Structure Function Search (ASF-S), the structured pr
 The hypothesis did not hold, so we closed the study as negative.
 
 Two points of fairness matter here:
-- **This is not the paper's own setting.** The paper reports its convolutional results on CIFAR-10 and MNIST, not CIFAR-100. This study therefore tests whether the method carries over to a harder dataset; it does not re-run the paper's own table.
+- **This was not the paper's own setting when we ran the study.** The draft we worked from reports its convolutional results on CIFAR-10 and MNIST, not CIFAR-100. This study therefore tests whether the method carries over to a harder dataset; it does not re-run the paper's own table. *The arXiv version does report CIFAR-100: see the update below.*
 - **We started from a fork.** The CIFAR-100 code we started from is a fork of the authors' repository. Several of the problems below are porting issues or gaps in the paper's description, not errors in the paper's reported results.
+
+## Update, 2026-12-26
+
+*Added after the study closed, by Ravindu Wanigasooriya. The verdict above is unchanged. Details are in the [log entry of the same date](LOG.md).*
+
+The arXiv version of the paper (2609.24401v1, 21 September 2026) adds CIFAR-100 results for Conv2Net, Conv6Net and VGG-16 to Table 1. Eleven of its twelve CIFAR-100 entries match the result files we kept in [`original_fork/`](cifar100/pg_project_output/original_fork/README.md), so we can now compare directly:
+
+- **The ASF-S rows labelled "70% sparsity" removed far fewer parameters than the baselines they are compared with.** Counting every parameter, ASF-S removed 32.8% on Conv2Net and 34.4% on Conv6Net. The baselines removed 70.5% and 75.2%.
+- **At its true sparsity, the Conv2Net entry agrees with our run.** The paper reports a loss of 3.55 points at 32.8% of parameters removed. Our nearest setting loses 3.34 points at 26.6% (run 02).
+- **We could not trace the VGG-16 ASF-S entry.** The only matching row in our copy of the files is at a different operating point. This is a question for the authors, and it may simply come from a run that was not committed.
+
+So the comparison at matched sparsity on this page still stands, and the paper's Table 1 does not contradict it.
 
 ## Evidence
 
