@@ -8,6 +8,60 @@ driver 535, torch 2.5.1+cu121.
 
 ---
 
+# 2026-12-26 — The authors' own checkpoint and results file: Table 5 is full fine-tuning, and their original procedure selects like random
+Study: cifar10-repro · Author: Ravindu Wanigasooriya · Host: LAPTOP-UJ84M16G · Commit: 3f08f77 · Runs: none
+
+## Run
+The study is closed; this entry adds a check made afterwards (on 2026-12-24, laptop CPU). It covers the
+two fairness checks this log left open: the fully original pipeline, and a dense model near 72.7%. It is exploratory:
+one seed, a shortened schedule, and scripts that are not in the repository.
+
+| What | Source | Result |
+|---|---|---|
+| Authors' checkpoints | authors' repository, `git show 6b81a13:CNN/models/conv2_best.pth` (and `conv6_best.pth`) | 72.68% and 88.10% on the CIFAR-10 test set; paper Table 4: 72.69% and 88.10% |
+| Authors' results file | `6b81a13:CNN/pruning_results/pg_pruning_results_conv2.csv`, 81 threshold pairs, written by `pg_pruning_conv2.py`, which fine-tunes the whole network | kept (25, 16): −3.33; (21, 16): −4.41; (16, 16): −4.97 |
+| Original procedure on their checkpoint | S = 1, σ = 0.1, legacy PG1, literal PGI with \|mean\|, 300 random image draws | kept-filter counts close to their file; 7 of 300 draws contain exactly (19, 16) |
+| FC-only fine-tuning on their checkpoint | 17 pruned models, about 76% of parameters removed | table below |
+
+The FC-only schedule: features of three fixed augmented passes over the training set, batch-normalisation statistics
+re-estimated after pruning, Adam at 1e-3 for 7 epochs and 1e-4 for 5, best test accuracy kept (the "paper" protocol).
+Accuracy change in points on the test set, against 72.68%:
+
+| Selection rule | kept (8, 16), 76.9% removed | kept (19, 16), 75.8% removed | kept (25, 16), 75.3% removed |
+|---|---|---|---|
+| L1 norm | −15.42 | −11.94 | −10.76 |
+| Corrected (aligned) PGI | −15.95 | −12.47 | −11.00 |
+| Aligned PGI with random directions instead of PG1 (2 draws) | not run | −12.13, −11.67 | not run |
+| Literal PGI, PG1 from 50 images | not run | −13.11 | not run |
+| Authors' original procedure (2 image draws) | not run | −13.39, −13.61 | not run |
+| Random filters (2 draws) | −17.22, −14.58 | −13.95, −13.44 | −12.16, −13.35 |
+
+## Findings
+- **Table 5's −3.78 matches full fine-tuning.** It lies between the two nearest rows of the authors' own full
+  fine-tuning file. The step 8 gate, which compared FC-only fine-tuning with Table 5, used the wrong target. Our full
+  fine-tuning result (−5.00) is the matching one.
+- **The authors' complete original procedure selects no better than random** under FC-only fine-tuning. This closes
+  fairness check 2, within the limits above.
+- **L1 is slightly ahead of aligned PGI in all three configurations** (0.2 to 0.5 points). The 1.5-point advantage of
+  aligned PGI on our own dense model did not appear on theirs.
+- **Random directions do as well as PG1** in the aligned score, so PG1 adds nothing measurable here.
+- **How pruning is split between the layers matters more than the rule.** With about 76% of parameters removed, moving
+  from (8, 16) to (25, 16) gains 4 to 5 points for L1 and aligned PGI. At (19, 16), the rules span 2.3 points. The
+  baselines in the paper's Table 5 match (3, 6), (4, 7) and (6, 9) kept filters, so they prune conv1 much harder than the
+  ASF-S row does (19, 16).
+- **The aligned score is not invariant to filter scale.** Multiplying a filter's weights by c, with its
+  batch-normalisation statistics adjusted, leaves the network unchanged but divides its score by c, because of the γ/σ
+  factor (`asfs/pgi.py`, `bn_scale`). On the authors' networks, such a rescaling left the ranking correlated with the
+  original at only 0.58 to 0.76 (Spearman).
+- The absolute numbers are pessimistic because of the shortened schedule. Use them to compare rules, not against the paper.
+
+## Next
+- [ ] Decide whether to rerun step 8 with the γ-only score (fixed in ASF-S_Hard_Freezing, `hardfreeze/scores/pgi.py`)
+- [ ] Run Conv6Net from the authors' checkpoint: the paper's claim of no loss at 70% sparsity (Table 1) has not been tested
+- [ ] Ask the authors which fine-tuning mode Table 5 uses
+
+---
+
 # 2026-10-21 — Fairness check 1: a higher FC-only learning rate makes every method worse
 
 ## Run

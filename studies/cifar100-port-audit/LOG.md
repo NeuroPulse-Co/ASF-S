@@ -10,6 +10,41 @@ Newest entry first.
 
 ---
 
+# 2026-12-26 — The arXiv version reports CIFAR-100, and its Table 1 comes from the fork's result files
+Study: cifar100-port-audit · Author: Ravindu Wanigasooriya · Host: LAPTOP-UJ84M16G · Commit: 3f08f77 · Runs: none
+
+## Run
+The study is closed; this entry adds a check made afterwards (2026-12-24 to 2026-12-26, no training). We compared Table 1 of
+arXiv 2609.24401v1 with the CSV files in `cifar100/pg_project_output/original_fork/`. "Paper loss" plus the CSV accuracy
+gives the same dense accuracy for every method (51.77% for Conv2Net, 62.99% for Conv6Net, 58.17% for VGG-16), and the FLOPs
+reductions agree to two decimals. Parameter reductions below are recomputed from the kept-filter counts, counting every
+parameter, because the CSV values are affected by finding #2.
+
+| Table 1 entry | Kept filters in the CSV | Paper loss (points) | FLOPs removed (%) | Parameters removed (%) |
+|---|---|---|---|---|
+| Conv2Net, ASF-S | 31, 43 | 3.55 | 33.24 | 32.8 |
+| Conv2Net, SVD / Sliming / SNOWS | 10, 19 | 15.85 / 15.61 / 18.08 | 87.81 | 70.5 |
+| Conv6Net, ASF-S | 21, 24, 46, 46, 90, 92 | 18.59 | 48.16 | 34.4 |
+| Conv6Net, SVD / Sliming / SNOWS | 10, 10, 19, 19, 38, 38 | 43.48 / 38.00 / 42.06 | 89.76 | 75.2 |
+| VGG-16, SVD / Sliming / SNOWS | 30% of every layer | 50.55 / 48.68 / 47.25 | 90.79 | 90.3 |
+| VGG-16, ASF-S | no matching row | 20.46 | 93.68 | unknown |
+
+## Findings
+- **"70% sparsity" is not the ASF-S rows' sparsity.** The table gives 70% for every method, but ASF-S removed about a third
+  of the parameters and the baselines 70% to 75%. The losses are not comparable as printed.
+- The Conv2Net ASF-S row is the one [`original_fork/README.md`](cifar100/pg_project_output/original_fork/README.md)
+  already describes as mislabelled: it is marked threshold (0.1, 0.7), but its counts fit (0.1, 0.3).
+- **At matched sparsity our result agrees with it:** run 02 loses 3.34 points at 26.6% of parameters removed (30, 47 kept).
+- The fork's only VGG-16 ASF-S row (threshold 0.7) has 1.71% accuracy at 99.68% of FLOPs removed. It is not the paper's
+  entry, which may come from a run that was not committed.
+- `docs/` and `LOG.md` say in places that the paper has no CIFAR-100 numbers. That was true of the draft they cite.
+
+## Next
+- [ ] Ask the authors about the sparsity labels in Table 1 and the source of the VGG-16 ASF-S entry, before these pages are
+      published
+
+---
+
 # 2026-09-29 — Run 03: baselines on the fixed code
 
 Record: [`runs/run03_2026-09-29_baselines/README.md`](cifar100/pg_project_output/runs/run03_2026-09-29_baselines/README.md).
